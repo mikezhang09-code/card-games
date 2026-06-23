@@ -51,7 +51,13 @@ button,.hand.bottom-hand .card{touch-action:manipulation}
 .hand.bottom-hand .card{margin-left:-20px;cursor:pointer}
 .hand.bottom-hand .card:first-child{margin-left:0}
 .hand.bottom-hand .card:hover{transform:translateY(-8px)}
-.hand.bottom-hand .card.selected{transform:translateY(-18px);box-shadow:0 4px 12px rgba(200,169,81,.5);border-color:var(--gold)!important}
+.hand.bottom-hand .card.selected{transform:translateY(-22px);box-shadow:0 0 0 3px var(--gold),0 6px 20px rgba(200,169,81,.6);z-index:10;border-color:var(--gold)!important}
+.hand.bottom-hand .card.selected .card-face{border-color:var(--gold);background:#fffbe8}
+#sel-count{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.6);color:var(--gold);font-size:12px;font-weight:700;
+  padding:3px 12px;border-radius:10px;border:1px solid rgba(200,169,81,.3);
+  z-index:15;pointer-events:none;opacity:0;transition:opacity .2s}
+#sel-count.show{opacity:1}
 .hand.top-hand .card,.hand.side-hand .card{pointer-events:none}
 .hand.top-hand .card,.hand.side-hand .card{width:38px;height:54px;font-size:10px;border-radius:4px;margin-left:-24px}
 .hand.top-hand .card .c-rank{font-size:10px;top:2px;left:3px}.hand.top-hand .card .c-suit-sm{font-size:7px;top:13px;left:3px}
@@ -219,7 +225,9 @@ button,.hand.bottom-hand .card{touch-action:manipulation}
   .hand.bottom-hand{min-height:var(--card-h);padding:0 8px}
   .hand.bottom-hand .card{cursor:pointer;-webkit-tap-highlight-color:rgba(200,169,81,.3)}
   .hand.bottom-hand .card:hover{transform:none}
-  .hand.bottom-hand .card.selected{transform:translateY(-14px)}
+  .hand.bottom-hand .card.selected{transform:translateY(-18px);box-shadow:0 0 0 2.5px var(--gold),0 4px 14px rgba(200,169,81,.5);z-index:10}
+  .hand.bottom-hand .card.selected .card-face{border-color:var(--gold);background:#fffbe8}
+  #sel-count{bottom:82px;font-size:11px}
 
   /* Card face */
   .c-rank{font-size:11px;top:3px;left:4px}
@@ -311,7 +319,7 @@ button,.hand.bottom-hand .card{touch-action:manipulation}
   .player-area.top{top:36px}
   .player-area.bottom{padding-bottom:2px}
   .hand.bottom-hand{min-height:auto}
-  .hand.bottom-hand .card.selected{transform:translateY(-10px)}
+  .hand.bottom-hand .card.selected{transform:translateY(-14px);box-shadow:0 0 0 2px var(--gold),0 4px 12px rgba(200,169,81,.5);z-index:10}
   #action-bar{bottom:56px}
   #status-msg{bottom:82px}
   #info-bar{top:4px;padding:3px 10px;font-size:10px}
@@ -386,6 +394,7 @@ button,.hand.bottom-hand .card{touch-action:manipulation}
     <button class="action-btn" id="btn-hint" onclick="onHintClick()">提示</button>
   </div>
   <div id="status-msg"></div>
+  <div id="sel-count"></div>
   <div id="trump-dialog">
     <h3>请选择主花色</h3>
     <div class="trump-options" id="trump-options"></div>
@@ -584,7 +593,15 @@ function makeDeck(n){
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function sortHand(cards,ti){
-  return cards.sort((a,b)=>{const pa=cpow(a,ti),pb=cpow(b,ti);return pa!==pb?pb-pa:a.suit!==b.suit?a.suit-b.suit:b.rank-a.rank});
+  return cards.sort((a,b)=>{
+    // Primary: rank descending (group same ranks together)
+    if(a.rank!==b.rank) return b.rank-a.rank;
+    // Secondary: trump cards first within same rank
+    const pa=cpow(a,ti),pb=cpow(b,ti);
+    if(pa!==pb) return pb-pa;
+    // Tertiary: suit order
+    return a.suit-b.suit;
+  });
 }
 function cpow(c,ti){
   if(!ti)return c.suit*20+c.rank;
@@ -984,7 +1001,7 @@ async function doTurn(){
   if(G.cur===0){
     // Human turn
     G.sel=new Set();G.locked=false;
-    renderHand(0);showBar(isLead);
+    renderHand(0);updateSelCount();showBar(isLead);
   }else{
     // AI turn
     hideBar();
@@ -1019,7 +1036,7 @@ function doPlay(pi,cards){
   if(pi%2===1) cards.forEach(c=>G.roundPts+=cpts(c));
 
   G.sel=new Set();
-  renderHand(pi);renderPlay(pi);updateInfo();hideStatus();
+  renderHand(pi);renderPlay(pi);updateInfo();hideStatus();updateSelCount();
   // Update card counts for all players
   for(let i=0;i<4;i++){const ce=$('cnt-'+i);if(ce)ce.textContent=`(${G.hands[i].length})`;}
   showStatus(NAMES[pi]+' 出了 '+comboName(combo),900);
@@ -1119,7 +1136,20 @@ function comboName(c){
 function togSel(i){
   if(G.phase!=='playing'||G.cur!==0||G.locked)return;
   if(G.sel.has(i))G.sel.delete(i);else G.sel.add(i);
-  renderHand(0);
+  renderHand(0);updateSelCount();
+}
+function updateSelCount(){
+  const el=$('sel-count');
+  if(!el)return;
+  const n=G.sel.size;
+  if(n===0){el.classList.remove('show');el.textContent='';return}
+  // Build a brief summary of selected cards
+  const cards=[...G.sel].sort((a,b)=>a-b).map(i=>G.hands[0][i]);
+  const rankCounts={};
+  cards.forEach(c=>{const k=c.rank>=15?(c.rank===15?'小王':'大王'):RANK_NAMES[c.rank];rankCounts[k]=(rankCounts[k]||0)+1});
+  const parts=Object.entries(rankCounts).map(([r,c])=>c>1?c+'张'+r:r);
+  el.textContent=`已选 ${n} 张：${parts.join(' ')}`;
+  el.classList.add('show');
 }
 
 function onPlayClick(){
@@ -1168,7 +1198,7 @@ function onHintClick(){
     }
     if(!G.sel.size)showStatus('没有能打过对方的牌，可以点"不出"',1800);
   }
-  renderHand(0);
+  renderHand(0);updateSelCount();
 }
 
 function delay(ms){return new Promise(r=>setTimeout(r,ms))}
