@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>掼蛋 · 升级</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;touch-action:manipulation}
+button,.hand.bottom-hand .card{touch-action:manipulation}
+:root{
+  --felt:#0d5e2e;--felt2:#0b4f26;--gold:#c8a951;--gold2:#a8892e;
+  --card-w:64px;--card-h:90px;--card-r:6px;
+  --red:#c41e3a;--black:#1a1a2e;
+}
+#menu-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%,#1a7a40 0%,#0d5e2e 50%,#083d1c 100%);z-index:100}
+.menu-title{font-size:52px;color:var(--gold);font-weight:900;letter-spacing:12px;text-shadow:0 2px 8px rgba(0,0,0,.5);margin-bottom:8px}
+.menu-sub{font-size:15px;color:rgba(255,255,255,.45);letter-spacing:6px;margin-bottom:48px}
+.menu-btn{width:220px;padding:16px 0;margin:10px;border:2px solid var(--gold);border-radius:12px;
+  background:rgba(255,255,255,.06);color:var(--gold);font-size:20px;font-weight:700;cursor:pointer;
+  letter-spacing:4px;transition:all .25s}
+.menu-btn:hover{background:rgba(200,169,81,.18);transform:translateY(-2px);box-shadow:0 4px 20px rgba(200,169,81,.2)}
+.menu-btn small{display:block;font-size:12px;font-weight:400;color:rgba(255,255,255,.4);margin-top:4px;letter-spacing:2px}
+#game-screen{position:fixed;inset:0;display:none;
+  background:radial-gradient(ellipse at 50% 45%,#1a7a40 0%,var(--felt) 40%,#083d1c 100%)}
+#game-screen.active{display:block}
+.table-border{position:absolute;inset:8px;border:3px solid rgba(200,169,81,.15);border-radius:24px;pointer-events:none}
+#info-bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:16px;
+  background:rgba(0,0,0,.4);padding:7px 22px;border-radius:20px;border:1px solid rgba(200,169,81,.2);
+  color:rgba(255,255,255,.85);font-size:12px;white-space:nowrap;z-index:10}
+#info-bar .ii{display:flex;align-items:center;gap:4px}
+#info-bar .lb{color:rgba(255,255,255,.45);font-size:10px}
+#info-bar .vl{color:var(--gold);font-weight:700}
+.trump-badge{display:inline-flex;align-items:center;gap:2px;padding:1px 6px;border-radius:4px;
+  background:rgba(255,255,255,.1);font-size:12px}
+.trump-badge.red{color:#ff6b6b}.trump-badge.black{color:#e0e0e0}
+.player-area{position:absolute;display:flex;align-items:center;z-index:5}
+.player-area.bottom{bottom:0;left:0;right:0;flex-direction:column;padding-bottom:6px;align-items:center}
+.player-area.top{top:46px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center}
+.player-area.left{left:6px;top:50%;transform:translateY(-50%);flex-direction:row}
+.player-area.right{right:6px;top:50%;transform:translateY(-50%);flex-direction:row-reverse}
+.player-info{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:8px;
+  background:rgba(0,0,0,.3);color:rgba(255,255,255,.8);font-size:11px;margin:3px 0;transition:all .3s}
+.player-info .pn{font-weight:700}.player-info .cnt{color:rgba(255,255,255,.5);font-size:10px;margin-left:2px}
+.player-info.team-a .pn{color:#4ecdc4}.player-info.team-b .pn{color:#ff6b9d}
+.player-info.active-turn{background:rgba(200,169,81,.35);box-shadow:0 0 10px rgba(200,169,81,.25)}
+.hand{display:flex;justify-content:center;position:relative;contain:layout}
+.hand.bottom-hand{min-height:var(--card-h);padding:0 16px}
+.hand .card{flex-shrink:0;transition:transform .1s,box-shadow .1s;will-change:transform}
+.hand.bottom-hand .card{margin-left:-20px;cursor:pointer}
+.hand.bottom-hand .card:first-child{margin-left:0}
+.hand.bottom-hand .card:hover{transform:translateY(-8px)}
+.hand.bottom-hand .card.selected{transform:translateY(-18px);box-shadow:0 4px 12px rgba(200,169,81,.5);border-color:var(--gold)!important}
+.hand.top-hand .card,.hand.side-hand .card{pointer-events:none}
+.hand.top-hand .card,.hand.side-hand .card{width:38px;height:54px;font-size:10px;border-radius:4px;margin-left:-24px}
+.hand.top-hand .card .c-rank{font-size:10px;top:2px;left:3px}.hand.top-hand .card .c-suit-sm{font-size:7px;top:13px;left:3px}
+.hand.top-hand .card .c-center{font-size:16px}
+.hand.side-hand{flex-direction:column;min-width:44px}
+.hand.side-hand .card{margin-left:0;margin-top:-40px}
+.hand.side-hand .card:first-child{margin-top:0}
+.card{width:var(--card-w);height:var(--card-h);border-radius:var(--card-r);position:relative;flex-shrink:0;user-select:none;-webkit-user-select:none}
+.card-face{width:100%;height:100%;background:#fffef8;border:1.5px solid #ccc;border-radius:var(--card-r);
+  position:relative;box-shadow:1px 2px 4px rgba(0,0,0,.25);overflow:hidden}
+.card-back{width:100%;height:100%;border-radius:var(--card-r);
+  background:repeating-linear-gradient(45deg,#1a3a7a,#1a3a7a 4px,#1e4290 4px,#1e4290 8px);
+  border:2px solid #0f2860;box-shadow:1px 2px 4px rgba(0,0,0,.25)}
+.c-rank{position:absolute;top:4px;left:5px;font-size:13px;font-weight:800;line-height:1}
+.c-suit-sm{position:absolute;top:18px;left:5px;font-size:10px;line-height:1}
+.c-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px;line-height:1}
+.c-rank-br{position:absolute;bottom:4px;right:5px;font-size:13px;font-weight:800;transform:rotate(180deg);line-height:1}
+.card.red .c-rank,.card.red .c-suit-sm,.card.red .c-center,.card.red .c-rank-br{color:var(--red)}
+.card.black .c-rank,.card.black .c-suit-sm,.card.black .c-center,.card.black .c-rank-br{color:var(--black)}
+.card.joker-red .card-face{background:linear-gradient(135deg,#fff8f0,#ffe8e0)}
+.card.joker-black .card-face{background:linear-gradient(135deg,#f8f8ff,#e8e8f0)}
+.card .wild-badge{position:absolute;top:2px;right:2px;width:14px;height:14px;background:var(--gold);
+  border-radius:50%;font-size:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+#play-area{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:520px;height:240px;z-index:8}
+.play-zone{position:absolute;display:flex;gap:0;align-items:center;justify-content:center;min-width:80px;min-height:50px}
+.play-zone.bottom{bottom:8px;left:50%;transform:translateX(-50%)}
+.play-zone.top{top:8px;left:50%;transform:translateX(-50%)}
+.play-zone.left{left:8px;top:50%;transform:translateY(-50%)}
+.play-zone.right{right:8px;top:50%;transform:translateY(-50%)}
+.play-zone .card{width:50px;height:70px;margin-left:-16px;font-size:10px}
+.play-zone .card .c-rank{font-size:11px;top:3px;left:3px}
+.play-zone .card .c-suit-sm{font-size:7px;top:14px;left:3px}
+.play-zone .card .c-center{font-size:17px}
+.pass-text{color:rgba(255,255,255,.35);font-size:14px;font-weight:700;letter-spacing:2px}
+#trick-info{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  color:rgba(255,255,255,.3);font-size:11px;text-align:center;pointer-events:none}
+#action-bar{position:absolute;bottom:106px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:20}
+.action-btn{padding:9px 26px;border:2px solid var(--gold);border-radius:8px;background:rgba(0,0,0,.4);
+  color:var(--gold);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:2px}
+.action-btn:hover{background:rgba(200,169,81,.2)}.action-btn:disabled{opacity:.3;cursor:default}
+.action-btn.primary{background:rgba(200,169,81,.2)}
+#trump-dialog{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.88);
+  padding:24px 32px;border-radius:16px;border:2px solid var(--gold);z-index:50;display:none;text-align:center}
+#trump-dialog h3{color:var(--gold);font-size:17px;margin-bottom:14px;letter-spacing:3px}
+.trump-options{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+.trump-opt{width:54px;height:68px;border-radius:8px;border:2px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:26px;transition:all .2s;color:#fff}
+.trump-opt:hover{border-color:var(--gold);background:rgba(200,169,81,.15)}
+.trump-opt .suit-name{font-size:10px;margin-top:3px;color:rgba(255,255,255,.5)}
+.trump-opt.no-trump{font-size:13px;font-weight:700}
+#status-msg{position:absolute;bottom:148px;left:50%;transform:translateX(-50%);
+  color:rgba(255,255,255,.75);font-size:13px;text-align:center;z-index:9;
+  background:rgba(0,0,0,.4);padding:5px 18px;border-radius:12px;white-space:nowrap;
+  opacity:0;transition:opacity .3s}
+#status-msg.show{opacity:1}
+#result-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
+  align-items:center;justify-content:center;z-index:90;flex-direction:column}
+#result-overlay.active{display:flex}
+#result-overlay h2{color:var(--gold);font-size:32px;margin-bottom:10px;letter-spacing:4px}
+#result-overlay p{color:rgba(255,255,255,.7);font-size:15px;margin-bottom:20px}
+#result-overlay button{padding:10px 32px;border:2px solid var(--gold);border-radius:10px;
+  background:rgba(200,169,81,.2);color:var(--gold);font-size:15px;cursor:pointer;font-weight:700}
+#back-btn{position:absolute;top:10px;left:14px;z-index:20;padding:5px 12px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:rgba(255,255,255,.6);
+  font-size:11px;cursor:pointer}
+#back-btn:hover{background:rgba(0,0,0,.5)}
+.pts{color:#ffd700;font-weight:700}
+@keyframes dealIn{from{opacity:0;transform:translateY(-30px) scale(.85)}to{opacity:1;transform:none}}
+.card-deal{animation:dealIn .3s ease-out}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.slide-up{animation:slideUp .2s ease-out}
+
+/* Rules Overlay */
+#rules-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;
+  align-items:center;justify-content:center;z-index:200;padding:20px}
+#rules-overlay.active{display:flex}
+.rules-box{background:linear-gradient(160deg,#1a2a1a 0%,#0d1f0d 100%);border:2px solid var(--gold);
+  border-radius:20px;max-width:640px;width:100%;max-height:85vh;overflow:hidden;position:relative;
+  display:flex;flex-direction:column}
+.rules-close{position:absolute;top:12px;right:16px;background:none;border:none;color:rgba(255,255,255,.5);
+  font-size:22px;cursor:pointer;z-index:5;padding:4px 8px}
+.rules-close:hover{color:#fff}
+.rules-title{text-align:center;color:var(--gold);font-size:22px;letter-spacing:4px;padding:18px 0 12px;
+  border-bottom:1px solid rgba(200,169,81,.15)}
+.rules-tabs{display:flex;border-bottom:1px solid rgba(200,169,81,.15);flex-shrink:0}
+.rules-tab{flex:1;padding:10px 0;background:none;border:none;color:rgba(255,255,255,.45);
+  font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:2px;
+  border-bottom:2px solid transparent}
+.rules-tab:hover{color:rgba(255,255,255,.7);background:rgba(255,255,255,.03)}
+.rules-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.rules-content{display:none;padding:20px 24px;overflow-y:auto;flex:1}
+.rules-content.active{display:block}
+.rules-content::-webkit-scrollbar{width:6px}
+.rules-content::-webkit-scrollbar-thumb{background:rgba(200,169,81,.3);border-radius:3px}
+.rule-section{margin-bottom:20px}
+.rule-section h3{color:var(--gold);font-size:15px;margin-bottom:8px;letter-spacing:1px}
+.rule-section p{color:rgba(255,255,255,.75);font-size:13px;line-height:1.7;margin-bottom:6px}
+.rule-section p b{color:rgba(255,255,255,.95)}
+.rule-section.tips{background:rgba(200,169,81,.06);border-radius:10px;padding:14px 16px;
+  border:1px solid rgba(200,169,81,.12)}
+.rule-section.tips p{margin-bottom:3px;font-size:12.5px}
+.score-table{margin-top:8px;border-radius:8px;overflow:hidden;border:1px solid rgba(200,169,81,.15)}
+.score-row{display:flex;justify-content:space-between;padding:6px 12px;font-size:12px;
+  color:rgba(255,255,255,.7);border-bottom:1px solid rgba(255,255,255,.04)}
+.score-row:last-child{border-bottom:none}
+.score-row span:first-child{color:rgba(255,255,255,.5);min-width:80px}
+.score-row span:last-child{color:var(--gold);font-weight:600}
+.combo-list{display:flex;flex-direction:column;gap:6px}
+.combo-item{display:grid;grid-template-columns:72px 1fr;gap:8px;align-items:center;
+  padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px;
+  border:1px solid rgba(255,255,255,.06);font-size:12.5px}
+.combo-item.highlight{background:rgba(200,169,81,.08);border-color:rgba(200,169,81,.2)}
+.combo-name{color:var(--gold);font-weight:700;font-size:13px}
+.combo-desc{color:rgba(255,255,255,.7)}
+.combo-eg{grid-column:1/-1;color:rgba(255,255,255,.4);font-size:11px;font-style:italic}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE — Tablet (≤1024px)
+   ═══════════════════════════════════════ */
+@media(max-width:1024px){
+  :root{--card-w:54px;--card-h:76px;--card-r:5px}
+  .menu-title{font-size:42px;letter-spacing:8px}
+  .hand.top-hand .card,.hand.side-hand .card{width:32px;height:46px;margin-left:-20px}
+  .hand.side-hand .card{margin-top:-34px}
+  .hand.side-hand{min-width:36px}
+  #play-area{width:420px;height:200px}
+  .play-zone .card{width:42px;height:60px}
+  #action-bar{bottom:90px}
+  #status-msg{bottom:126px}
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE — Phone portrait (≤768px)
+   ═══════════════════════════════════════ */
+@media(max-width:768px){
+  :root{--card-w:44px;--card-h:62px;--card-r:4px}
+  .menu-title{font-size:34px;letter-spacing:6px}
+  .menu-sub{font-size:12px;letter-spacing:4px;margin-bottom:32px}
+  .menu-btn{width:200px;padding:14px 0;font-size:18px;margin:8px}
+  .menu-btn small{font-size:11px}
+
+  /* Info bar — compact scrollable */
+  #info-bar{top:6px;gap:10px;padding:5px 14px;font-size:11px;max-width:96vw;overflow-x:auto;
+    -webkit-overflow-scrolling:touch}
+  #info-bar .lb{font-size:9px}
+  .trump-badge{font-size:11px;padding:1px 4px}
+  #back-btn{top:6px;left:8px;font-size:10px;padding:4px 8px}
+
+  /* Player areas */
+  .player-area.top{top:38px}
+  .player-area.left{left:2px}.player-area.right{right:2px}
+  .player-info{padding:2px 6px;font-size:10px;gap:4px}
+  .player-info .cnt{font-size:9px}
+
+  /* Opponent hands — smaller */
+  .hand.top-hand .card,.hand.side-hand .card{width:26px;height:38px;margin-left:-18px;border-radius:3px}
+  .hand.top-hand .card .c-rank{font-size:8px;top:1px;left:2px}
+  .hand.top-hand .card .c-suit-sm{font-size:6px;top:10px;left:2px}
+  .hand.top-hand .card .c-center{font-size:12px}
+  .hand.side-hand .card{margin-top:-28px}
+  .hand.side-hand{min-width:30px}
+
+  /* Player hand */
+  .hand.bottom-hand{min-height:var(--card-h);padding:0 8px}
+  .hand.bottom-hand .card{cursor:pointer;-webkit-tap-highlight-color:rgba(200,169,81,.3)}
+  .hand.bottom-hand .card:hover{transform:none}
+  .hand.bottom-hand .card.selected{transform:translateY(-14px)}
+
+  /* Card face */
+  .c-rank{font-size:11px;top:3px;left:4px}
+  .c-suit-sm{font-size:8px;top:15px;left:4px}
+  .c-center{font-size:18px}
+  .c-rank-br{font-size:11px;bottom:3px;right:4px}
+  .card .wild-badge{width:12px;height:12px;font-size:6px}
+
+  /* Play area */
+  #play-area{width:300px;height:170px}
+  .play-zone .card{width:36px;height:50px;margin-left:-12px}
+  .play-zone .card .c-rank{font-size:9px;top:2px;left:2px}
+  .play-zone .card .c-suit-sm{font-size:6px;top:11px;left:2px}
+  .play-zone .card .c-center{font-size:13px}
+  .pass-text{font-size:12px}
+  #trick-info{font-size:10px}
+
+  /* Action bar */
+  #action-bar{bottom:74px;gap:8px}
+  .action-btn{padding:8px 18px;font-size:13px;border-radius:6px;min-height:40px}
+  #status-msg{bottom:110px;font-size:12px}
+
+  /* Trump dialog */
+  #trump-dialog{padding:16px 20px;border-radius:12px;max-width:90vw}
+  #trump-dialog h3{font-size:15px;margin-bottom:10px}
+  .trump-opt{width:46px;height:58px;font-size:22px}
+  .trump-opt .suit-name{font-size:9px}
+
+  /* Result overlay */
+  #result-overlay h2{font-size:26px}
+  #result-overlay p{font-size:13px}
+
+  /* Rules overlay */
+  .rules-box{max-width:95vw;max-height:90vh;border-radius:14px}
+  .rules-title{font-size:18px;padding:14px 0 10px}
+  .rules-tab{font-size:12px;padding:8px 0;letter-spacing:1px}
+  .rules-content{padding:14px 16px}
+  .rule-section h3{font-size:14px}
+  .rule-section p{font-size:12px}
+  .combo-item{grid-template-columns:60px 1fr;padding:6px 10px;font-size:11.5px}
+  .combo-name{font-size:12px}
+  .combo-eg{font-size:10px}
+  .score-row{font-size:11px;padding:5px 10px}
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE — Small phone (≤480px)
+   ═══════════════════════════════════════ */
+@media(max-width:480px){
+  :root{--card-w:38px;--card-h:54px;--card-r:3px}
+  .menu-title{font-size:28px;letter-spacing:4px}
+  .menu-sub{font-size:10px;margin-bottom:24px}
+  .menu-btn{width:180px;padding:12px 0;font-size:16px}
+
+  #info-bar{gap:6px;padding:4px 10px;font-size:10px;flex-wrap:wrap;justify-content:center}
+  .player-area.top{top:34px}
+  .hand.top-hand .card,.hand.side-hand .card{width:22px;height:32px;margin-left:-16px}
+  .hand.top-hand .card .c-rank{font-size:7px;top:1px;left:1px}
+  .hand.top-hand .card .c-suit-sm{display:none}
+  .hand.top-hand .card .c-center{font-size:10px}
+  .hand.side-hand .card{margin-top:-24px}
+  .hand.side-hand{min-width:26px}
+
+  .c-rank{font-size:10px;top:2px;left:3px}
+  .c-suit-sm{font-size:7px;top:13px;left:3px}
+  .c-center{font-size:15px}
+  .c-rank-br{font-size:10px;bottom:2px;right:3px}
+
+  #play-area{width:240px;height:140px}
+  .play-zone .card{width:30px;height:42px;margin-left:-10px}
+  .play-zone .card .c-rank{font-size:8px}
+  .play-zone .card .c-center{font-size:11px}
+  .pass-text{font-size:10px}
+
+  #action-bar{bottom:62px;gap:6px}
+  .action-btn{padding:7px 14px;font-size:12px;min-height:36px}
+  #status-msg{bottom:94px;font-size:11px;padding:4px 12px}
+
+  .trump-opt{width:40px;height:50px;font-size:18px}
+  .rules-tab{font-size:11px;letter-spacing:0}
+  .rules-content{padding:12px}
+  .combo-item{grid-template-columns:52px 1fr;gap:4px;padding:5px 8px}
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE — Phone landscape (height ≤ 500px)
+   ═══════════════════════════════════════ */
+@media(max-height:500px){
+  .player-area.top{top:36px}
+  .player-area.bottom{padding-bottom:2px}
+  .hand.bottom-hand{min-height:auto}
+  .hand.bottom-hand .card.selected{transform:translateY(-10px)}
+  #action-bar{bottom:56px}
+  #status-msg{bottom:82px}
+  #info-bar{top:4px;padding:3px 10px;font-size:10px}
+  .hand.top-hand .card,.hand.side-hand .card{width:24px;height:34px;margin-left:-18px}
+  .hand.side-hand .card{margin-top:-26px}
+  #play-area{height:120px}
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE — Large screens (≥1440px)
+   ═══════════════════════════════════════ */
+@media(min-width:1440px){
+  :root{--card-w:72px;--card-h:100px;--card-r:7px}
+  .menu-title{font-size:60px}
+  .hand.top-hand .card,.hand.side-hand .card{width:44px;height:62px;margin-left:-28px}
+  .hand.side-hand .card{margin-top:-46px}
+  .hand.side-hand{min-width:50px}
+  #play-area{width:600px;height:280px}
+  .play-zone .card{width:56px;height:78px}
+  .c-rank{font-size:15px}.c-suit-sm{font-size:12px}.c-center{font-size:28px}
+  .c-rank-br{font-size:15px}
+  #action-bar{bottom:120px}
+  #status-msg{bottom:164px}
+}
+</style>
+</head>
+<body>
+<div id="menu-screen">
+  <div class="menu-title">掼蛋 · 升级</div>
+  <div class="menu-sub">CLASSIC CARD GAMES</div>
+  <button class="menu-btn" onclick="startGame('guandan')">掼 蛋<small>Guandan · 4人对抗</small></button>
+  <button class="menu-btn" onclick="startGame('shengji')">升 级<small>Shengji · 拖拉机</small></button>
+  <button class="menu-btn" onclick="showRules()" style="margin-top:24px;border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.6)">新手教程<small>How to Play</small></button>
+</div>
+<div id="game-screen">
+  <div class="table-border"></div>
+  <button id="back-btn" onclick="backToMenu()">← 返回</button>
+  <div id="info-bar">
+    <div class="ii"><span class="lb">模式</span><span class="vl" id="info-mode">-</span></div>
+    <div class="ii"><span class="lb">我方</span><span class="vl" id="info-our">-</span></div>
+    <div class="ii"><span class="lb">对方</span><span class="vl" id="info-them">-</span></div>
+    <div class="ii"><span class="lb">主牌</span><span id="info-trump">-</span></div>
+    <div class="ii"><span class="lb">得分</span><span class="vl pts" id="info-pts">0</span></div>
+    <div class="ii"><span class="lb">第</span><span class="vl" id="info-trick">0</span><span class="lb">轮</span></div>
+  </div>
+  <div class="player-area bottom">
+    <div class="hand bottom-hand" id="hand-0"></div>
+    <div class="player-info team-a" id="pinfo-0"><span class="pn">你</span><span>我方</span><span class="cnt" id="cnt-0"></span></div>
+  </div>
+  <div class="player-area right">
+    <div class="hand side-hand" id="hand-1"></div>
+    <div class="player-info team-b" id="pinfo-1"><span class="pn">东</span><span>对方</span><span class="cnt" id="cnt-1"></span></div>
+  </div>
+  <div class="player-area top">
+    <div class="player-info team-a" id="pinfo-2"><span class="pn">北</span><span>我方</span><span class="cnt" id="cnt-2"></span></div>
+    <div class="hand top-hand" id="hand-2"></div>
+  </div>
+  <div class="player-area left">
+    <div class="hand side-hand" id="hand-3"></div>
+    <div class="player-info team-b" id="pinfo-3"><span class="pn">西</span><span>对方</span><span class="cnt" id="cnt-3"></span></div>
+  </div>
+  <div id="play-area">
+    <div class="play-zone bottom" id="play-0"></div>
+    <div class="play-zone right" id="play-1"></div>
+    <div class="play-zone top" id="play-2"></div>
+    <div class="play-zone left" id="play-3"></div>
+    <div id="trick-info"></div>
+  </div>
+  <div id="action-bar" style="display:none">
+    <button class="action-btn primary" id="btn-play" onclick="onPlayClick()">出牌</button>
+    <button class="action-btn" id="btn-pass" onclick="onPassClick()" style="display:none">不出</button>
+    <button class="action-btn" id="btn-hint" onclick="onHintClick()">提示</button>
+  </div>
+  <div id="status-msg"></div>
+  <div id="trump-dialog">
+    <h3>请选择主花色</h3>
+    <div class="trump-options" id="trump-options"></div>
+    <button class="action-btn" onclick="autoSelectTrump()" style="font-size:12px;padding:5px 14px">自动选择</button>
+  </div>
+</div>
+<div id="result-overlay">
+  <h2 id="result-title">-</h2>
+  <p id="result-detail">-</p>
+  <button onclick="backToMenu()">返回菜单</button>
+</div>
+
+<div id="rules-overlay">
+  <div class="rules-box">
+    <button class="rules-close" onclick="hideRules()">✕</button>
+    <h2 class="rules-title">新手教程</h2>
+    <div class="rules-tabs">
+      <button class="rules-tab active" onclick="switchTab('common')" id="tab-common">基础规则</button>
+      <button class="rules-tab" onclick="switchTab('guandan')" id="tab-guandan">掼蛋</button>
+      <button class="rules-tab" onclick="switchTab('shengji')" id="tab-shengji">升级</button>
+    </div>
+
+    <div class="rules-content active" id="content-common">
+      <div class="rule-section">
+        <h3>🃏 游戏准备</h3>
+        <p>两副扑克牌，共 <b>108 张</b>（含大小王）。4 人分两队：<b>你+北</b> 为一队，<b>东+西</b> 为一队。每人发 <b>27 张</b> 牌。</p>
+      </div>
+      <div class="rule-section">
+        <h3>🎯 游戏目标</h3>
+        <p>双方从 <b>2 级</b> 开始，先打到 <b>A（14级）</b> 的一方获胜。每局结束后根据得分决定升级数。</p>
+      </div>
+      <div class="rule-section">
+        <h3>🔄 基本流程</h3>
+        <p><b>领出</b>：每轮由一人先出牌，其他人按逆时针依次跟牌。</p>
+        <p><b>跟牌</b>：必须出相同牌型且更大的牌，或选择 <b>"不出"</b>（pass）。</p>
+        <p><b>赢轮</b>：连续 3 人不出时，最后出牌的人赢得此轮，并由他领出下一轮。</p>
+      </div>
+      <div class="rule-section">
+        <h3>💰 计分规则</h3>
+        <p>分数牌：<b>5</b> = 5 分，<b>10</b> = 10 分，<b>K</b> = 10 分。全场共 200 分。</p>
+        <p>攻方（对方）得分 ≥ 80 则攻方升级；守方（我方）控制分数在 80 以下则守方升级。</p>
+        <div class="score-table">
+          <div class="score-row"><span>得 0 分</span><span>守方升 3 级（大光）</span></div>
+          <div class="score-row"><span>得 1~39 分</span><span>守方升 2 级（小光）</span></div>
+          <div class="score-row"><span>得 40~79 分</span><span>守方升 1 级</span></div>
+          <div class="score-row"><span>得 80~99 分</span><span>攻方升 1 级</span></div>
+          <div class="score-row"><span>得 100~119 分</span><span>攻方升 2 级</span></div>
+          <div class="score-row"><span>得 120+ 分</span><span>攻方升 3 级</span></div>
+        </div>
+      </div>
+      <div class="rule-section">
+        <h3>🎮 操作说明</h3>
+        <p><b>选牌</b>：点击手中的牌，选中的牌会弹起。</p>
+        <p><b>出牌</b>：选好牌后点 <b>"出牌"</b> 按钮。</p>
+        <p><b>不出</b>：跟牌时可点 <b>"不出"</b> 跳过（领出时必须出牌）。</p>
+        <p><b>提示</b>：点 <b>"提示"</b> 自动帮你选一张能出的牌。</p>
+      </div>
+    </div>
+
+    <div class="rules-content" id="content-guandan">
+      <div class="rule-section">
+        <h3>📖 掼蛋简介</h3>
+        <p>掼蛋是江苏起源的扑克牌游戏，融合了争上游和八十分的玩法。特色是牌型丰富、炸弹威力大，还有独特的 <b>"逢人配"</b>（万能牌）机制。</p>
+      </div>
+      <div class="rule-section">
+        <h3>⭐ 逢人配（万能牌）</h3>
+        <p>当前等级的 <b>红心（♥）</b> 牌是万能牌，可以代替任意牌。例如打 3 时，♥3 可以当任何牌使用。万能牌带有金色 <b>"配"</b> 标记。</p>
+      </div>
+      <div class="rule-section">
+        <h3>🃏 牌型一览</h3>
+        <div class="combo-list">
+          <div class="combo-item">
+            <span class="combo-name">单张</span>
+            <span class="combo-desc">任意一张牌</span>
+            <span class="combo-eg">例：♠A</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">对子</span>
+            <span class="combo-desc">两张相同的牌</span>
+            <span class="combo-eg">例：♠8 ♥8</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">三条</span>
+            <span class="combo-desc">三张相同的牌</span>
+            <span class="combo-eg">例：3张K</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">三带二</span>
+            <span class="combo-desc">三张 + 对子</span>
+            <span class="combo-eg">例：3张J + 2张5</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">顺子</span>
+            <span class="combo-desc">5张及以上连续单牌</span>
+            <span class="combo-eg">例：3-4-5-6-7</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">连对</span>
+            <span class="combo-desc">3对及以上连续对子</span>
+            <span class="combo-eg">例：33-44-55</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">钢板</span>
+            <span class="combo-desc">2组及以上连续三条</span>
+            <span class="combo-eg">例：333-444</span>
+          </div>
+          <div class="combo-item highlight">
+            <span class="combo-name">💣 炸弹</span>
+            <span class="combo-desc">4张及以上相同的牌，可打任何牌型！张数越多威力越大</span>
+            <span class="combo-eg">例：4张Q、5张10</span>
+          </div>
+        </div>
+      </div>
+      <div class="rule-section">
+        <h3>⚔️ 大小规则</h3>
+        <p><b>同牌型</b>：比最大牌的点数，A > K > Q > J > 10 > … > 2。</p>
+        <p><b>炸弹</b>：可以打任何非炸弹牌型。炸弹之间先比张数，张数相同比点数。</p>
+        <p><b>主牌</b>：当前等级牌 > 同花色牌 > 普通牌。</p>
+      </div>
+      <div class="rule-section tips">
+        <h3>💡 新手小贴士</h3>
+        <p>• 炸弹是王牌，留着关键时刻用</p>
+        <p>• 顺子和连对能快速消耗手牌</p>
+        <p>• 注意队友的出牌，配合赢轮</p>
+        <p>• 逢人配（♥等级牌）非常珍贵，善用万能牌凑大牌型</p>
+      </div>
+    </div>
+
+    <div class="rules-content" id="content-shengji">
+      <div class="rule-section">
+        <h3>📖 升级简介</h3>
+        <p>升级（又叫拖拉机、八十分）是经典 trick-taking 游戏。核心是 <b>花色跟随</b> 和 <b>主牌</b> 机制，策略性强。</p>
+      </div>
+      <div class="rule-section">
+        <h3>👑 选主花色</h3>
+        <p>每局开始前，你可以选择一种花色作为 <b>"主花色"</b>。主花色的牌和等级牌都是 <b>主牌（Trump）</b>，比任何副牌都大。</p>
+        <p>也可以选择 <b>"无主"</b>，此时只有等级牌和小王大王是主牌。</p>
+        <p><b>建议</b>：选手中张数最多的花色做主花色。</p>
+      </div>
+      <div class="rule-section">
+        <h3>🃏 牌型</h3>
+        <div class="combo-list">
+          <div class="combo-item">
+            <span class="combo-name">单张</span>
+            <span class="combo-desc">任意一张牌</span>
+          </div>
+          <div class="combo-item">
+            <span class="combo-name">对子</span>
+            <span class="combo-desc">两张相同的牌</span>
+          </div>
+          <div class="combo-item highlight">
+            <span class="combo-name">🚜 拖拉机</span>
+            <span class="combo-desc">两对及以上连续对子（同花色）</span>
+            <span class="combo-eg">例：♠55-66、♥99-1010-JJ</span>
+          </div>
+        </div>
+      </div>
+      <div class="rule-section">
+        <h3>🎯 花色跟随</h3>
+        <p>领出方出什么花色，跟牌方 <b>必须出相同花色</b> 的牌（如果有）。</p>
+        <p>如果手中没有该花色，可以 <b>垫其他花色</b>（算输）或 <b>用主牌毙</b>（算赢）。</p>
+      </div>
+      <div class="rule-section">
+        <h3>⚔️ 大小规则</h3>
+        <p><b>主牌 > 副牌</b>。主牌之间：大王 > 小王 > 主花色 > 等级牌。</p>
+        <p>副牌之间：同花色比点数，不同花色不能比较（先出的花色赢）。</p>
+      </div>
+      <div class="rule-section tips">
+        <h3>💡 新手小贴士</h3>
+        <p>• 主花色牌越多越好，选主要慎重</p>
+        <p>• 拖拉机很难被击败，有机会就组</p>
+        <p>• 注意记住已经出了哪些分数牌</p>
+        <p>• 手中没有领出花色时，用主牌毙可以抢赢</p>
+        <p>• 队友赢轮时不要浪费大牌</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONSTANTS & CARD UTILITIES
+// ═══════════════════════════════════════════════════
+const SUITS=['♠','♥','♦','♣'], RANK_NAMES=['','','2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const NAMES=['你','东','北','西'];
+function isRed(s){return s===1||s===2}
+function cid(c){return c.suit*100+c.rank+c.deck*10000}
+function cname(c){if(c.rank>=15)return c.suit===4?'小王':'大王';return SUITS[c.suit]+RANK_NAMES[c.rank]}
+function cpts(c){if(c.rank===5)return 5;if(c.rank===10)return 10;if(c.rank===13)return 10;return 0}
+
+function makeDeck(n){
+  const d=[];
+  for(let k=0;k<n;k++){for(let s=0;s<4;s++)for(let r=2;r<=14;r++)d.push({suit:s,rank:r,deck:k});
+    d.push({suit:4,rank:15,deck:k});d.push({suit:5,rank:16,deck:k});}
+  return d;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function sortHand(cards,ti){
+  return cards.sort((a,b)=>{const pa=cpow(a,ti),pb=cpow(b,ti);return pa!==pb?pb-pa:a.suit!==b.suit?a.suit-b.suit:b.rank-a.rank});
+}
+function cpow(c,ti){
+  if(!ti)return c.suit*20+c.rank;
+  let p=c.rank;
+  if(c.rank>=15)p=100+c.rank;
+  if(ti.level&&c.rank===ti.level){p=(ti.ts>=0&&c.suit===ti.ts)?90:80}
+  if(ti.ts>=0&&c.suit===ti.ts&&c.rank<15)p=50+c.rank;
+  return p;
+}
+
+// ═══════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════
+let G={};
+function reset(mode){
+  G={mode,phase:'idle',hands:[[],[],[],[]],played:[[],[],[],[]],
+    trickLeader:0,cur:0,passCount:0,leadCombo:null,
+    trickNum:0,roundPts:0,levels:[2,2],
+    ts:-1,tl:2,sel:new Set(),locked:false,trickWinner:0,passedThisTrick:[false,false,false,false]};
+}
+function ti(){return{ts:G.ts,level:G.tl}}
+
+// ═══════════════════════════════════════════════════
+//  CARD RENDERING
+// ═══════════════════════════════════════════════════
+function mkCard(c,face,cls,wild){
+  if(!face)return`<div class="card card-deal ${cls||''}"><div class="card-back"></div></div>`;
+  const red=c.suit===1||c.suit===2||(c.rank>=15&&c.suit===5);
+  const jc=c.rank===16||c.suit===5?'joker-red':c.rank===15&&c.suit===4?'joker-black':red?'red':'black';
+  let h=`<div class="card ${jc} ${cls||''}" data-id="${cid(c)}"><div class="card-face">`;
+  if(c.rank<=14){
+    h+=`<span class="c-rank">${RANK_NAMES[c.rank]}</span><span class="c-suit-sm">${SUITS[c.suit]}</span>`;
+    h+=`<span class="c-center">${SUITS[c.suit]}</span><span class="c-rank-br">${RANK_NAMES[c.rank]}</span>`;
+  }else{
+    const jt=c.suit===4?'小':'大',js=c.suit===4?'☺':'★';
+    h+=`<span class="c-rank">${jt}</span><span class="c-center">${js}</span><span class="c-rank-br">${jt}</span>`;
+  }
+  if(wild)h+='<div class="wild-badge">配</div>';
+  return h+'</div></div>';
+}
+function isWild(c,t){return G.mode==='guandan'&&t&&c.suit===1&&c.rank===t.level}
+function isTrump(c,t){return t&&(c.rank>=15||(t.level&&c.rank===t.level)||(t.ts>=0&&c.suit===t.ts))}
+
+function renderHand(pi){
+  const el=$('hand-'+pi),h=G.hands[pi];
+  if(!h.length){el.innerHTML='';return}
+  const t=ti();
+  if(pi===0){
+    // Dynamic card margin: fit all cards within available viewport width
+    const vw=window.innerWidth;
+    const sideSpace=vw<=480?52:vw<=768?64:vw<=1024?76:96;
+    const availW=vw-sideSpace;
+    const cardW=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w'))||64;
+    const n=h.length;
+    let margin=0;
+    if(n>1){
+      const step=(availW-cardW)/(n-1);
+      margin=-Math.ceil(Math.max(0,cardW-step));
+    }
+    el.innerHTML=h.map((c,i)=>{
+      const sel=G.sel.has(i)?'selected':'';
+      return`<div onclick="togSel(${i})" class="${sel}" style="margin-left:${i===0?0:margin}px">${mkCard(c,true,'',isWild(c,t))}</div>`;
+    }).join('');
+  } else {
+    el.innerHTML=h.map(()=>'<div class="card"><div class="card-back"></div></div>').join('');
+  }
+  // Update card count
+  const cntEl=$('cnt-'+pi);
+  if(cntEl) cntEl.textContent=`(${h.length})`;
+}
+function renderPlay(pi){
+  const el=$('play-'+pi),cards=G.played[pi];
+  if(!cards||!cards.length){
+    if(G.phase==='playing'&&G.passedThisTrick[pi]){
+      el.innerHTML='<span class="pass-text">不出</span>';
+    }else{el.innerHTML=''}
+    return;
+  }
+  const t=ti();
+  el.innerHTML=cards.map(c=>mkCard(c,true,'slide-up',isWild(c,t))).join('');
+}
+function renderAll(){for(let i=0;i<4;i++){renderHand(i);renderPlay(i)}}
+
+// ═══════════════════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════════════════
+function $(id){return document.getElementById(id)}
+function updateInfo(){
+  $('info-mode').textContent=G.mode==='shengji'?'升级':'掼蛋';
+  $('info-our').textContent=G.levels[0]+'级';
+  $('info-them').textContent=G.levels[1]+'级';
+  const tEl=$('info-trump');
+  if(G.ts>=0){const r=isRed(G.ts);tEl.innerHTML=`<span class="trump-badge ${r?'red':'black'}">${SUITS[G.ts]} ${RANK_NAMES[G.tl]}打</span>`}
+  else tEl.innerHTML=`<span class="trump-badge">无主 ${G.tl}打</span>`;
+  $('info-pts').textContent=G.roundPts;
+  $('info-trick').textContent=G.trickNum;
+}
+function highlightCur(){
+  for(let i=0;i<4;i++)$('pinfo-'+i).classList.toggle('active-turn',i===G.cur&&G.phase==='playing');
+}
+function showBar(isLead){
+  const bar=$('action-bar');bar.style.display='flex';
+  $('btn-play').style.display='';$('btn-play').disabled=false;
+  $('btn-pass').style.display=isLead?'none':'';
+}
+function hideBar(){$('action-bar').style.display='none'}
+function showStatus(m,dur){const e=$('status-msg');e.textContent=m;e.classList.add('show');if(dur)setTimeout(()=>e.classList.remove('show'),dur)}
+function hideStatus(){$('status-msg').classList.remove('show')}
+
+// ═══════════════════════════════════════════════════
+//  COMBO DETECTION
+// ═══════════════════════════════════════════════════
+function getCombo(cards,t){
+  if(!cards||!cards.length)return null;
+  const n=cards.length,ranks=cards.map(c=>c.rank).sort((a,b)=>a-b);
+
+  if(n===1)return{type:'single',rank:ranks[0],len:1,cards};
+  if(n===2&&ranks[0]===ranks[1])return{type:'pair',rank:ranks[0],len:1,cards};
+
+  if(G.mode==='guandan'){
+    // Triple
+    if(n===3&&ranks.every(r=>r===ranks[0]))return{type:'triple',rank:ranks[0],len:1,cards};
+    // Bomb (4+ same rank)
+    if(n>=4&&ranks.every(r=>r===ranks[0]))return{type:'bomb',rank:ranks[0],len:1,size:n,cards};
+    // Triple+Pair (3+2)
+    if(n===5){
+      const cnt={};ranks.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+      const vs=Object.entries(cnt);
+      if(vs.length===2){const thr=vs.find(v=>v[1]===3),two=vs.find(v=>v[1]===2);
+        if(thr&&two)return{type:'fullhouse',rank:+thr[0],len:1,cards};}
+    }
+    // Straight (5+ consecutive singles)
+    if(n>=5){
+      const nj=cards.every(c=>c.rank<15);
+      if(nj){const u=[...new Set(ranks)];
+        if(u.length===n){let ok=true;for(let i=1;i<u.length;i++)if(u[i]!==u[i-1]+1||u[i]>14){ok=false;break;}
+          if(ok)return{type:'straight',rank:u[u.length-1],len:n,cards};}}
+    }
+    // Double straight (3+ consecutive pairs)
+    if(n>=6&&n%2===0){
+      const nj=cards.every(c=>c.rank<15);
+      if(nj){const cnt={};ranks.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+        const pairs=Object.entries(cnt).filter(v=>v[1]===2).map(v=>+v[0]).sort((a,b)=>a-b);
+        if(pairs.length===n/2&&pairs.length>=3&&pairs.every(r=>r<=14)){
+          let ok=true;for(let i=1;i<pairs.length;i++)if(pairs[i]!==pairs[i-1]+1){ok=false;break;}
+          if(ok)return{type:'dblStraight',rank:pairs[pairs.length-1],len:pairs.length,cards};
+        }
+      }
+    }
+    // Triple straight (2+ consecutive triples)
+    if(n>=6&&n%3===0){
+      const nj=cards.every(c=>c.rank<15);
+      if(nj){const cnt={};ranks.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+        const trips=Object.entries(cnt).filter(v=>v[1]>=3).map(v=>+v[0]).sort((a,b)=>a-b);
+        if(trips.length===n/3&&trips.length>=2&&trips.every(r=>r<=14)){
+          let ok=true;for(let i=1;i<trips.length;i++)if(trips[i]!==trips[i-1]+1){ok=false;break;}
+          if(ok)return{type:'tripStraight',rank:trips[trips.length-1],len:trips.length,cards};
+        }
+      }
+    }
+  }
+
+  if(G.mode==='shengji'){
+    // Tractor (consecutive pairs, same suit)
+    if(n>=4&&n%2===0){
+      const cnt={};ranks.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+      const pairs=Object.entries(cnt).filter(v=>v[1]>=2).map(v=>+v[0]).sort((a,b)=>a-b);
+      if(pairs.length>=2&&pairs.length===n/2&&pairs.every(r=>r<=14)){
+        let ok=true;for(let i=1;i<pairs.length;i++)if(pairs[i]!==pairs[i-1]+1){ok=false;break;}
+        if(ok)return{type:'tractor',rank:pairs[pairs.length-1],len:pairs.length,cards};
+      }
+    }
+  }
+  return null;
+}
+
+function canBeat(c2,c1,t){
+  if(!c1||!c2)return false;
+  if(G.mode==='shengji'){
+    if(c2.type!==c1.type||c2.len!==c1.len)return false;
+    const t1=c1.cards.some(c=>isTrump(c,t)),t2=c2.cards.some(c=>isTrump(c,t));
+    if(t2&&!t1)return true;
+    if(t2&&t1)return c2.rank>c1.rank;
+    return c2.rank>c1.rank;
+  }
+  // Guandan
+  const b1=c1.type==='bomb',b2=c2.type==='bomb';
+  if(b2&&!b1)return true;
+  if(b2&&b1){if(c2.size>c1.size)return true;if(c2.size===c1.size)return c2.rank>c1.rank;return false;}
+  if(!b2&&b1)return false;
+  if(c2.type!==c1.type||c2.len!==c1.len)return false;
+  return c2.rank>c1.rank;
+}
+
+// ═══════════════════════════════════════════════════
+//  PLAY VALIDATION
+// ═══════════════════════════════════════════════════
+function validate(cards,pi,t){
+  if(!cards||!cards.length)return{ok:false,msg:'请选择要出的牌'};
+  const combo=getCombo(cards,t);
+  if(!combo)return{ok:false,msg:'无效的牌型组合'};
+  const isLead=(G.cur===G.trickLeader&&G.passCount===0)||!G.leadCombo;
+  if(!isLead&&G.leadCombo){
+    // Shengji: must follow suit
+    if(G.mode==='shengji'&&G.leadCombo.cards.length){
+      const leadSuit=G.leadCombo.cards.find(c=>c.rank<15&&c.suit<4);
+      if(leadSuit){
+        const hand=G.hands[pi];
+        const hasSuit=hand.some(c=>c.suit===leadSuit.suit&&c.rank<15&&!isTrump(c,t));
+        const playedSuit=cards.find(c=>c.rank<15&&c.suit<4);
+        if(hasSuit&&combo.type==='single'&&playedSuit&&playedSuit.suit!==leadSuit.suit&&!cards.some(c=>isTrump(c,t)))
+          return{ok:false,msg:'必须跟出'+SUITS[leadSuit.suit]+'花色'};
+      }
+    }
+    if(!canBeat(combo,G.leadCombo,t))return{ok:false,msg:'出的牌必须大于当前牌型'};
+  }
+  return{ok:true,combo};
+}
+
+// ═══════════════════════════════════════════════════
+//  AI LOGIC
+// ═══════════════════════════════════════════════════
+function aiDecide(pi){
+  const hand=G.hands[pi],t=ti();
+  const isLead=(pi===G.trickLeader&&G.passCount===0)||!G.leadCombo;
+
+  if(isLead)return aiLead(pi,hand,t);
+  return aiFollow(pi,hand,t);
+}
+
+function aiLead(pi,hand,t){
+  const sorted=[...hand].sort((a,b)=>cpow(a,t)-cpow(b,t));
+  if(hand.length<=3){const c=getCombo(hand,t);if(c)return hand.slice()}
+  // Try lowest pair
+  for(let i=0;i<sorted.length-1;i++){
+    if(sorted[i].rank===sorted[i+1].rank&&sorted[i].rank<=10)return[sorted[i],sorted[i+1]];
+  }
+  // Lowest single
+  return[sorted[0]];
+}
+
+function aiFollow(pi,hand,t){
+  const lead=G.leadCombo;if(!lead)return null;
+  const sorted=[...hand].sort((a,b)=>cpow(a,t)-cpow(b,t));
+  const myTeam=pi%2, leaderTeam=G.trickLeader%2;
+  // If partner is the current leader and no one has beaten them, consider passing
+  // (partner might win the trick)
+  const partnerLeading = myTeam===leaderTeam && G.leadCombo && !hasBeenBeaten();
+
+  if(lead.type==='single'){
+    for(const c of sorted){
+      const cb=getCombo([c],t);
+      if(cb&&canBeat(cb,lead,t)){
+        // Don't waste high cards if partner is leading
+        if(partnerLeading && cpow(c,t)>60) continue;
+        return[c];
+      }
+    }
+  }
+  if(lead.type==='pair'){
+    for(let i=0;i<sorted.length-1;i++){
+      if(sorted[i].rank===sorted[i+1].rank){
+        const p=[sorted[i],sorted[i+1]],cb=getCombo(p,t);
+        if(cb&&canBeat(cb,lead,t)){
+          if(partnerLeading)continue;
+          return p;
+        }
+      }
+    }
+  }
+  if(lead.type==='tractor'||lead.type==='dblStraight'){
+    const pairRanks=[];
+    for(let i=0;i<sorted.length-1;i++)if(sorted[i].rank===sorted[i+1].rank&&sorted[i].rank<15)pairRanks.push(sorted[i].rank);
+    const u=[...new Set(pairRanks)].sort((a,b)=>a-b);
+    for(let i=0;i<=u.length-lead.len;i++){
+      let ok=true;for(let j=1;j<lead.len;j++)if(u[i+j]!==u[i+j-1]+1){ok=false;break;}
+      if(ok){const cards=[];for(let j=0;j<lead.len;j++){const r=u[i+j];const m=sorted.filter(c=>c.rank===r);cards.push(m[0],m[1])}
+        const cb=getCombo(cards,t);if(cb&&canBeat(cb,lead,t))return cards;}
+    }
+  }
+  if(lead.type==='straight'){
+    const need=lead.len,nj=sorted.filter(c=>c.rank<15);
+    const u=[...new Set(nj.map(c=>c.rank))].sort((a,b)=>a-b);
+    for(let i=0;i<=u.length-need;i++){
+      let ok=true;for(let j=1;j<need;j++)if(u[i+j]!==u[i+j-1]+1){ok=false;break;}
+      if(ok&&u[i+need-1]>lead.rank){
+        const cards=[];for(let j=0;j<need;j++){const c=nj.find(cc=>cc.rank===u[i+j]&&!cards.includes(cc));if(c)cards.push(c)}
+        if(cards.length===need)return cards;
+      }
+    }
+  }
+  if(G.mode==='guandan'&&lead.type!=='bomb'){
+    // Try bombs (only if few cards or high points in trick)
+    if(hand.length<=8){
+      for(let i=0;i<sorted.length-3;i++){
+        if(sorted[i].rank===sorted[i+1].rank&&sorted[i+1].rank===sorted[i+2].rank&&sorted[i+2].rank===sorted[i+3].rank){
+          return[sorted[i],sorted[i+1],sorted[i+2],sorted[i+3]];
+        }
+      }
+    }
+  }
+  return null; // pass
+}
+
+// Check if the current lead combo has been beaten by someone other than the leader
+function hasBeenBeaten(){
+  // Simplified: if passCount < (number of players after leader), lead might still be active
+  return false;
+}
+
+// ═══════════════════════════════════════════════════
+//  GAME FLOW
+// ═══════════════════════════════════════════════════
+function startGame(mode){
+  $('menu-screen').style.display='none';
+  $('game-screen').classList.add('active');
+  $('result-overlay').classList.remove('active');
+  reset(mode);
+  newRound();
+}
+function backToMenu(){
+  $('game-screen').classList.remove('active');
+  $('menu-screen').style.display='';
+  $('result-overlay').classList.remove('active');
+}
+
+function newRound(){
+  G.phase='dealing';G.roundPts=0;G.trickNum=0;
+  G.played=[[],[],[],[]];G.sel=new Set();G.leadCombo=null;G.passCount=0;
+  G.trickLeader=0;G.locked=false;
+
+  const deck=shuffle(makeDeck(2));
+  const pp=deck.length/4;
+  for(let p=0;p<4;p++){
+    G.hands[p]=sortHand(deck.slice(p*pp,(p+1)*pp),ti());
+  }
+
+  updateInfo();renderAll();
+  $('trick-info').textContent='';
+
+  if(G.mode==='shengji')setTimeout(showTrumpDlg,300);
+  else{autoGuandanTrump();updateInfo();renderAll();setTimeout(()=>startTrick(),400)}
+}
+
+function showTrumpDlg(){
+  G.phase='declare';
+  const dlg=$('trump-dialog'),opts=$('trump-options');
+  const hand=G.hands[0],sc=[0,0,0,0];
+  hand.forEach(c=>{if(c.suit<4&&c.rank<15)sc[c.suit]++});
+  let h='';
+  for(let s=0;s<4;s++){
+    const r=isRed(s);
+    h+=`<div class="trump-opt" style="color:${r?'#ff6b6b':'#e0e0e0'}" onclick="pickTrump(${s})">
+      ${SUITS[s]}<span class="suit-name">${sc[s]}张</span></div>`;
+  }
+  h+=`<div class="trump-opt no-trump" onclick="pickTrump(-1)">无主</div>`;
+  opts.innerHTML=h;dlg.style.display='block';
+}
+function pickTrump(s){
+  G.ts=s;G.declaringTeam=0;
+  $('trump-dialog').style.display='none';
+  for(let p=0;p<4;p++)G.hands[p]=sortHand(G.hands[p],ti());
+  renderAll();updateInfo();
+  showStatus(s>=0?'主花色: '+SUITS[s]:'无主',800);
+  setTimeout(()=>startTrick(),400);
+}
+function autoSelectTrump(){
+  const hand=G.hands[0],sc=[0,0,0,0];
+  hand.forEach(c=>{if(c.suit<4&&c.rank<15)sc[c.suit]++});
+  let best=0;for(let s=1;s<4;s++)if(sc[s]>sc[best])best=s;
+  pickTrump(sc[best]<3?-1:best);
+}
+function autoGuandanTrump(){
+  const hand=G.hands[0],sc=[0,0,0,0];
+  hand.forEach(c=>{if(c.suit<4&&c.rank<15&&!(c.suit===1&&c.rank===G.tl))sc[c.suit]++});
+  let best=0;for(let s=1;s<4;s++)if(sc[s]>sc[best])best=s;
+  G.ts=sc[best]>=3?best:0;
+  for(let p=0;p<4;p++)G.hands[p]=sortHand(G.hands[p],ti());
+}
+
+function startTrick(){
+  G.phase='playing';G.passCount=0;G.leadCombo=null;
+  G.played=[[],[],[],[]];
+  G.passedThisTrick=[false,false,false,false];
+  G.cur=G.trickLeader;G.trickNum++;
+  $('trick-info').textContent='第 '+G.trickNum+' 轮';
+  hideStatus();renderAll();
+  doTurn();
+}
+
+async function doTurn(){
+  if(G.phase!=='playing')return;
+  highlightCur();
+
+  const isLead=(G.cur===G.trickLeader&&G.passCount===0)||!G.leadCombo;
+
+  if(G.cur===0){
+    // Human turn
+    G.sel=new Set();G.locked=false;
+    renderHand(0);showBar(isLead);
+  }else{
+    // AI turn
+    hideBar();
+    showStatus(NAMES[G.cur]+' 思考中...');
+    await delay(180+Math.random()*270);
+    if(G.phase!=='playing')return; // guard
+
+    const play=aiDecide(G.cur);
+    if(play&&play.length>0)doPlay(G.cur,play);
+    else doPass(G.cur);
+  }
+}
+
+function doPlay(pi,cards){
+  const t=ti();
+  // Remove cards from hand
+  const hand=G.hands[pi];
+  cards.forEach(c=>{
+    const idx=hand.findIndex(h=>h.suit===c.suit&&h.rank===c.rank&&h.deck===c.deck);
+    if(idx>=0)hand.splice(idx,1);
+  });
+
+  G.played[pi]=cards;
+  G.passCount=0;
+  G.passedThisTrick[pi]=false; // This player played, not passed
+  G.trickWinner=pi; // This player is currently winning the trick
+
+  const combo=getCombo(cards,t);
+  if(combo)G.leadCombo=combo;
+
+  // Count points for attacking team (team B = players 1,3)
+  if(pi%2===1) cards.forEach(c=>G.roundPts+=cpts(c));
+
+  G.sel=new Set();
+  renderHand(pi);renderPlay(pi);updateInfo();hideStatus();
+  // Update card counts for all players
+  for(let i=0;i<4;i++){const ce=$('cnt-'+i);if(ce)ce.textContent=`(${G.hands[i].length})`;}
+  showStatus(NAMES[pi]+' 出了 '+comboName(combo),900);
+
+  // Check if player ran out of cards
+  if(!hand.length){
+    G.phase='roundEnd';
+    hideBar();
+    setTimeout(()=>endRound(pi),500);
+    return;
+  }
+
+  // Next player
+  G.cur=(G.cur+1)%4;
+  setTimeout(()=>doTurn(),120);
+}
+
+function doPass(pi){
+  G.played[pi]=[];
+  G.passCount++;
+  G.passedThisTrick[pi]=true;
+  renderPlay(pi);hideStatus();
+  showStatus(NAMES[pi]+' 不出',400);
+
+  // Check if trick is over: 3 consecutive passes since last play
+  if(G.passCount>=3){
+    // Trick over! G.trickWinner was set by doPlay each time someone played
+    const winner=G.trickWinner;
+    G.trickLeader=winner; // winner leads next trick
+    G.phase='trickEnd';
+    hideBar();
+    showStatus(NAMES[winner]+' 赢得此轮',600);
+    setTimeout(()=>{
+      if(G.phase==='trickEnd'){
+        G.phase='playing';
+        startTrick();
+      }
+    },600);
+    return;
+  }
+
+  G.cur=(G.cur+1)%4;
+  setTimeout(()=>doTurn(),120);
+}
+
+async function endRound(winnerIdx){
+  G.phase='roundEnd';
+  const winTeam=winnerIdx%2; // 0=teamA(us), 1=teamB(them)
+  let delta=0,msg='';
+
+  if(winTeam===0){
+    // We won (defending team)
+    if(G.roundPts===0){delta=3;msg='大光！我方连升3级';}
+    else if(G.roundPts<40){delta=2;msg='小光！我方连升2级';}
+    else if(G.roundPts<80){delta=1;msg='我方赢，升1级';}
+    else{delta=0;msg='分数持平，不升级';}
+  }else{
+    // They won (attacking team)
+    if(G.roundPts>=120){delta=-3;msg='对方大光！连升3级';}
+    else if(G.roundPts>=100){delta=-2;msg='对方小光！连升2级';}
+    else if(G.roundPts>=80){delta=-1;msg='对方赢，升1级';}
+    else{delta=0;msg='攻方分数不足';}
+  }
+
+  if(delta>0)G.levels[0]=Math.min(14,G.levels[0]+delta);
+  else if(delta<0)G.levels[1]=Math.min(14,G.levels[1]-delta);
+
+  updateInfo();
+
+  if(G.levels[0]>13){showResult('恭喜获胜！','我方从2打到A，通关成功！');return}
+  if(G.levels[1]>13){showResult('对方获胜','对方先打到A，再接再厉！');return}
+
+  showStatus(`${msg} 得分:${G.roundPts} | 我方:${G.levels[0]}级 对方:${G.levels[1]}级`,2500);
+  setTimeout(()=>newRound(),2500);
+}
+
+function showResult(title,detail){
+  G.phase='gameEnd';hideBar();
+  $('result-title').textContent=title;
+  $('result-detail').textContent=detail;
+  $('result-overlay').classList.add('active');
+}
+
+function comboName(c){
+  if(!c)return'';
+  const nm={single:'单张',pair:'对子',triple:'三条',fullhouse:'三带二',
+    straight:'顺子',dblStraight:'连对',tractor:'拖拉机',
+    tripStraight:'钢板',bomb:'炸弹'};
+  const rn=c.rank>=15?(c.rank===15?'小王':'大王'):RANK_NAMES[c.rank];
+  if(c.type==='bomb')return c.size+'张'+rn+'炸弹';
+  return(nm[c.type]||c.type)+' '+rn;
+}
+
+// ═══════════════════════════════════════════════════
+//  EVENT HANDLERS
+// ═══════════════════════════════════════════════════
+function togSel(i){
+  if(G.phase!=='playing'||G.cur!==0||G.locked)return;
+  if(G.sel.has(i))G.sel.delete(i);else G.sel.add(i);
+  renderHand(0);
+}
+
+function onPlayClick(){
+  if(G.phase!=='playing'||G.cur!==0||G.locked)return;
+  G.locked=true;
+  const cards=[...G.sel].sort((a,b)=>a-b).map(i=>G.hands[0][i]);
+  if(!cards.length){showStatus('请先选择要出的牌',1200);G.locked=false;return}
+  const t=ti(),res=validate(cards,0,t);
+  if(!res.ok){showStatus(res.msg,1500);G.locked=false;return}
+  hideBar();doPlay(0,cards);
+}
+
+function onPassClick(){
+  if(G.phase!=='playing'||G.cur!==0||G.locked)return;
+  const isLead=(G.cur===G.trickLeader&&G.passCount===0)||!G.leadCombo;
+  if(isLead){showStatus('你是领出方，必须出牌',1200);return}
+  G.locked=true;hideBar();doPass(0);
+}
+
+function onHintClick(){
+  if(G.phase!=='playing'||G.cur!==0||G.locked)return;
+  const hand=G.hands[0],t=ti();
+  const isLead=(G.cur===G.trickLeader&&G.passCount===0)||!G.leadCombo;
+  G.sel=new Set();
+  if(isLead){
+    const sorted=[...hand].sort((a,b)=>cpow(a,t)-cpow(b,t));
+    G.sel.add(hand.indexOf(sorted[0]));
+  }else if(G.leadCombo){
+    const sorted=[...hand].sort((a,b)=>cpow(a,t)-cpow(b,t));
+    if(G.leadCombo.type==='single'){
+      for(let i=0;i<hand.length;i++){
+        const c=getCombo([hand[i]],t);
+        if(c&&canBeat(c,G.leadCombo,t)){G.sel.add(i);break}
+      }
+    }else if(G.leadCombo.type==='pair'){
+      for(let i=0;i<hand.length-1;i++){
+        for(let j=i+1;j<hand.length;j++){
+          const p=[hand[i],hand[j]],c=getCombo(p,t);
+          if(c&&canBeat(c,G.leadCombo,t)){G.sel.add(i);G.sel.add(j);break}
+        }
+        if(G.sel.size)break;
+      }
+    }else{
+      // For complex combos, just suggest lowest single that works
+      showStatus('请手动选择出牌',1200);
+    }
+    if(!G.sel.size)showStatus('没有能打过对方的牌，可以点"不出"',1800);
+  }
+  renderHand(0);
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// ═══════════════════════════════════════════════════
+//  RULES PAGE
+// ═══════════════════════════════════════════════════
+function showRules(){$('rules-overlay').classList.add('active');switchTab('common')}
+function hideRules(){$('rules-overlay').classList.remove('active')}
+function switchTab(name){
+  document.querySelectorAll('.rules-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.rules-content').forEach(c=>c.classList.remove('active'));
+  $('tab-'+name).classList.add('active');
+  $('content-'+name).classList.add('active');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideRules()});
+$('rules-overlay').addEventListener('click',e=>{if(e.target===$('rules-overlay'))hideRules()});
+
+// Re-render on resize/orientation change for responsive card margins
+let resizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(G.phase==='playing'||G.phase==='idle')renderHand(0)},150)});
+window.addEventListener('orientationchange',()=>{setTimeout(()=>renderHand(0),300)});
+</script>
+</body>
+</html>
